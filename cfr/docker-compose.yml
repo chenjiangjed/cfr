@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+  cfr:
+    build: .
+    image: cfr:latest
+    container_name: cfr
+    restart: always
+    privileged: true
+    pid: "host"
+    volumes:
+      - cfr-data:/data
+      - /proc:/host/proc:ro
+      - /sys/kernel/debug:/sys/kernel/debug:ro
+      - /lib/modules:/lib/modules:ro
+    environment:
+      - CFR_DATA_DIR=/data
+      - CFR_SLICE_DURATION=300
+      - CFR_MAX_SLICES=288
+      - CFR_SAMPLING_FREQ=99
+      - CFR_MAX_AGE_HOURS=24
+      - CFR_MAX_DISK_GB=20
+      - CFR_STALE_THRESHOLD=600
+      - CFR_HEARTBEAT_INTERVAL=30
+      - CFR_CLEANUP_INTERVAL=60
+      - CFR_HEALTH_CHECK_INTERVAL=30
+      - CFR_RESTART_MAX_RETRIES=5
+      - CFR_FLAMEGRAPH_HOME=/opt/flamegraph
+
+  cfr-query:
+    image: cfr:latest
+    container_name: cfr-query
+    profiles: ["query"]
+    privileged: true
+    pid: "host"
+    volumes:
+      - cfr-data:/data
+      - /proc:/host/proc:ro
+      - /sys/kernel/debug:/sys/kernel/debug:ro
+      - /lib/modules:/lib/modules:ro
+    entrypoint: ["/bin/bash"]
+    command: ["-c", "echo 'CFR query container ready. Use: docker exec cfr-query cfr dump --last 15m' && tail -f /dev/null"]
+    environment:
+      - CFR_DATA_DIR=/data
+      - CFR_FLAMEGRAPH_HOME=/opt/flamegraph
+
+volumes:
+  cfr-data:
+    driver: local
